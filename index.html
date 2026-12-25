@@ -1,0 +1,275 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<title>Ковёр-самолёт</title>
+<meta name="description" content="AI-турагент в Telegram: одно сообщение превращается в план поездки и ковёр маршрута, где каждый день — полоса узора.">
+<meta property="og:title" content="Ковёр-самолёт">
+<meta property="og:description" content="Каждый день поездки становится полосой узора">
+<meta property="og:type" content="website">
+<meta property="og:image" content="https://murnat98.github.io/kover-samolet/kover.png">
+<link rel="icon" type="image/png" href="icon.png">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Handjet:wght@400..800&family=Golos+Text:wght@400..700&display=swap">
+<style>
+:root{color-scheme:light;--red:#8a1c2d;--deep:#64111f;--ivory:#f8ecd2;--gold:#f0b13c;--indigo:#16284a;--ink:#2a1413}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:24px}
+body{margin:0;background:var(--red);color:var(--ivory);font:17px/1.5 "Golos Text",Arial,sans-serif;overflow-x:clip}
+h1,h2,h3,.num{font-family:Handjet,"Courier New",monospace;font-weight:600;line-height:1;margin:0;letter-spacing:.01em}
+h1{font-size:clamp(46px,7vw,84px);line-height:.9}h2{font-size:clamp(36px,4.6vw,54px)}h3{font-size:30px}
+p{margin:0}a{color:inherit;text-underline-offset:3px}
+.wrap{max-width:1240px;margin:0 auto;padding:0 clamp(16px,4vw,48px)}
+button,input{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:3px solid var(--gold);outline-offset:3px}
+.small{font-size:14px;line-height:1.45}
+[hidden]{display:none!important}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+.trip{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,470px);gap:clamp(28px,5vw,80px);padding-top:clamp(24px,4vw,52px);padding-bottom:72px}
+.brand{font:600 24px/1 Handjet,monospace;color:var(--gold);margin-bottom:clamp(20px,5vh,56px)}
+.lead{font-size:19px;max-width:34em;margin-top:20px}
+.rug{align-self:start;position:sticky;top:20px}
+.rug canvas{display:block;height:min(calc(100vh - 40px),860px);max-width:100%;margin:0 auto;object-fit:contain}
+.days{list-style:none;margin:44px 0 0;padding:0}
+.days li{border-top:2px solid #ffffff2e}
+.day{display:grid;grid-template-columns:76px minmax(0,1fr);gap:18px;width:100%;padding:18px 0;background:none;border:0;text-align:start}
+.day canvas{width:76px;height:52px;display:block}
+.day b{display:block;font:600 28px/1 Handjet,monospace}
+.day .when{display:block;color:var(--gold);font-size:15px;margin-bottom:5px}
+.day .what{display:block;margin-top:7px}
+.day .tip{display:block;margin-top:7px;font-size:15px;color:#f6d9a4}
+.day[aria-pressed=true]{background:var(--deep);box-shadow:-18px 0 0 var(--deep),18px 0 0 var(--deep)}
+@media(max-width:860px){.trip{grid-template-columns:minmax(0,1fr)}.rug{position:static;grid-row:2}.head{grid-row:1}.list{grid-row:3}.rug canvas{height:auto;width:min(100%,380px)}.days{margin-top:0}}
+@media(min-width:861px){.rug{grid-column:2;grid-row:1/3}}
+</style>
+<main>
+<section class="wrap trip" aria-labelledby="title">
+  <div class="head">
+    <p class="brand">Ковёр-самолёт</p>
+    <h1 id="title">Рим на двоих, 12⁠–⁠17 апреля</h1>
+    <p class="lead" id="lead">Каждый день поездки — полоса узора. Нажмите на день, чтобы найти его на ковре.</p>
+  </div>
+  <div class="rug"><canvas id="rug" role="img" aria-label="Тканый ковёр: шесть полос узора, по одной на каждый день поездки в Рим"></canvas></div>
+  <div class="list"><ol class="days" id="days"></ol></div>
+</section>
+
+<style>
+.money{background:var(--ivory);color:var(--ink);padding:72px 0}
+.money h2{max-width:17em}
+.flight{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 40px;margin:36px 0 12px}
+.leg{border-top:4px solid var(--indigo);padding:14px 0}
+.leg .num,#sum{font-family:"Golos Text",Arial,sans-serif;font-weight:700}
+.leg .num{font-size:34px;line-height:1.15;color:var(--indigo);margin-bottom:6px}#sum{font-size:clamp(28px,3.8vw,44px);line-height:1.12;max-width:none}
+.stay{border:0;padding:0;margin:36px 0 0;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}
+.stay legend{font:600 30px/1 Handjet,monospace;padding:0;margin-bottom:16px}
+.hotel{background:#fff8e8;border:3px solid transparent;padding:18px;display:flex;flex-direction:column;gap:6px;position:relative}
+.hotel:has(input:checked){border-color:var(--red)}
+.hotel label{cursor:pointer;display:grid;gap:4px}
+.hotel label::after{content:"";position:absolute;inset:0 0 56px}
+.hotel input{position:absolute;opacity:0}
+.hotel:has(input:focus-visible){outline:3px solid var(--gold);outline-offset:3px}
+.hotel strong{font-size:18px;line-height:1.25}
+.hotel .num{font-size:40px;color:var(--red)}
+.hotel a{margin-top:auto;padding-top:10px;min-height:44px;display:flex;align-items:end}
+.bar{display:flex;height:76px;margin-top:40px}
+.bar div{overflow:hidden;color:var(--ivory);padding:10px 12px;font:600 26px/1 Handjet,monospace;transition:flex-grow .5s;flex:1 1 0}
+.bar .f{background:var(--indigo)}.bar .h{background:var(--red)}.bar .t{background:#35604c}.bar .l{background:var(--gold);color:var(--ink)}
+.key{display:grid;grid-template-columns:repeat(4,auto);justify-content:space-between;gap:8px 20px;margin-top:12px}
+.key span::before{content:"";display:inline-block;width:14px;height:14px;margin-inline-end:8px;vertical-align:-1px;background:var(--c)}
+.left{font-size:21px;margin-top:22px;max-width:36em}
+@media(max-width:760px){.stay{grid-template-columns:minmax(0,1fr)}.flight{grid-template-columns:minmax(0,1fr)}.key{grid-template-columns:repeat(2,auto);justify-content:start}.bar div{font-size:19px;padding:10px 4px}}
+</style>
+<section class="money" id="money">
+  <div class="wrap">
+    <h2 id="sum">Всё сходится в 1500 долларов</h2>
+    <div class="flight">
+      <div class="leg"><p class="num">12:45 → 15:05</p><p>Пн, 12 апреля. Ереван – Рим, прямой, Wizz Air W46038, 4 ч 20 мин</p></div>
+      <div class="leg"><p class="num">06:15 → 12:10</p><p>Сб, 17 апреля. Рим – Ереван, прямой, Wizz Air W46037, 3 ч 55 мин</p></div>
+    </div>
+    <p>337 $ за двоих туда и обратно, с маленькой сумкой под сиденье. <a href="https://kiwi.com/u/8vyu4yv3qx" target="_blank" rel="noopener">Рейсы на Kiwi.com</a></p>
+    <fieldset class="stay" id="stay"><legend>Выберите жильё, бюджет пересчитается</legend></fieldset>
+    <div class="bar" id="bar" role="img" aria-label="Бюджет поездки"><div class="f"></div><div class="h"></div><div class="t"></div><div class="l"></div></div>
+    <div class="key small"><span style="--c:var(--indigo)">Рейс</span><span style="--c:var(--red)">Жильё с городским налогом</span><span style="--c:#35604c">Билеты в музеи</span><span style="--c:var(--gold)">Остаётся</span></div>
+    <p class="left" id="left"></p>
+    <p class="small" style="margin-top:22px">Рейсы, жильё и билеты проверены 24 декабря 2026 года на Kiwi.com, Booking.com и сайтах музеев. Цены меняются. Билеты: 140 € на двоих, пересчитано по 1,067 $ за евро. Клиент и его запрос придуманы для учебного проекта.</p>
+  </div>
+</section>
+
+<style>
+.shop{background:var(--indigo);padding:72px 0 88px}
+.shop .wrap{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,400px);gap:clamp(28px,5vw,80px);align-items:start}
+.shop input{width:100%;max-width:420px;background:#0d1a33;border:2px solid #ffffff55;min-height:52px;padding:8px 14px;font-size:19px;margin-top:8px}
+.shop label{display:block;margin-top:26px}
+.dye{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin-top:12px}
+.dye button{background:#0d1a33;border:2px solid transparent;padding:0 0 10px;text-align:center;min-height:44px;font-size:15px}
+.dye button:hover{border-color:var(--gold)}
+.dye button:disabled{opacity:.4;cursor:default;border-color:transparent}
+.dye canvas{display:block;width:100%;height:auto;margin-bottom:8px}
+.acts{display:flex;flex-wrap:wrap;gap:12px;margin-top:20px}
+.acts button{background:none;border:2px solid var(--ivory);min-height:46px;padding:8px 18px}
+.acts button:first-child{background:var(--gold);border-color:var(--gold);color:var(--ink);font-weight:600}
+.shop figure{margin:0}.shop figure canvas{display:block;width:100%;max-width:340px;margin:0 auto}
+.shop figcaption{text-align:center;font:600 34px/1 Handjet,monospace;margin-top:14px;overflow-wrap:anywhere}
+@media(max-width:860px){.shop .wrap{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:480px){.dye{grid-template-columns:repeat(2,minmax(0,1fr))}}
+</style>
+<section class="shop" id="weave">
+  <div class="wrap">
+    <div>
+      <h2>Соткать ковёр своей поездки</h2>
+      <p class="lead">Назовите место и добавляйте дни по одному. До семи дней.</p>
+      <label for="dest">Куда едете</label>
+      <input id="dest" maxlength="28" autocomplete="off" placeholder="Например, Лиссабон">
+      <p style="margin-top:26px" id="ask">Какой будет день 1?</p>
+      <div class="dye" id="dye"></div>
+      <div class="acts"><button id="again" type="button">Соткать заново</button><button id="undo" type="button">Убрать последний день</button><button id="clear" type="button">Начать сначала</button></div>
+    </div>
+    <figure><canvas id="mine" role="img" aria-label="Ваш ковёр"></canvas><figcaption id="cap"></figcaption></figure>
+  </div>
+</section>
+</main>
+
+<script>
+{
+/* ---------- узоры ---------- */
+const C={i:'#f4e4c1',n:'#1b3157',r:'#a8262f',g:'#e6a531',v:'#3b6650',b:'#2f748c',k:'#33191a',p:'#74294a'};
+// половина плитки: 10 знаков, последний стоит на оси симметрии
+const half={
+r:['..........','.........1','1.......11','11.....112','111...1122','.111.11223','..11111233','...1111223','....111122','.....1.112','....11..11','...11....1','..........'],
+h:['1111111111','2.2.2.2.2.','1111111111','1133311133','1333331333','1333331333','1333331333','1111111111','1133311133','1333331333','1333331333','1333331333','1111111111'],
+f:['.........1','.......1.1','.......111','........11','......1111','.....11111','.2..111313','222.113131','.2..111313','....111131','.....11111','.2....1111','222....221'],
+n:['.........3','........33','.....2...1','......2..1','....2..2.1','.....2..21','..2...2..1','...2...2.1','.3..2...21','333..2...1','.3.......1','.......111','....111111'],
+c:['.........1','........11','..1.....11','..1....111','.111...131','.131...111','.111.1.131','.131.1.111','.111111131','.131131111','.111111131','1131131111','1111111111'],
+t:['.........3','........33','.........3','........11','.......111','......1111','.......121','.2.....121','2.2.111111','.2.1111111','..11211121','..11211122','..11111122'],
+a:null,s:null};
+const make=k=>Array.from({length:13},(_,y)=>Array.from({length:19},(_,x)=>{
+  const c=x<10?x:18-x;
+  if(k==='a'){const d=Math.abs(y-6)*1.45+(9-c);if(d<1.5)return'3';if(d<4)return'2';if(d<6)return'1';if(d<7)return'.';if(d<8.6)return'2';
+    const e=Math.min(Math.abs(y-1),Math.abs(y-11))+Math.abs(c-1);return e<2?'3':'.'}
+  if(k==='s'){const m=((c-9)%6+6)%6,f=Math.min(m,6-m);for(const o of[0,4,8]){if(y===o+f)return'1';if(y===o+f+1)return o===4?'3':'2'}return'.'}
+  return half[k][y][c]}));
+const M={
+r:{name:'Дорога',pal:[C.n,C.i,C.g,C.r]},h:{name:'История',pal:[C.r,C.i,C.g,C.n]},
+f:{name:'Еда',pal:[C.g,C.r,C.v,C.i]},a:{name:'Искусство',pal:[C.i,C.n,C.r,C.g]},
+n:{name:'Природа',pal:[C.v,C.i,C.g,C.r]},s:{name:'Море',pal:[C.b,C.i,C.n,C.g]},
+c:{name:'Город',pal:[C.k,C.g,C.i,C.r]},t:{name:'Храмы',pal:[C.p,C.i,C.g,C.b]}};
+for(const k in M)M[k].tile=make(k);
+
+/* ---------- ковёр как сетка узелков ---------- */
+const FW=57,B=8,W=FW+B*2,BAND=16;
+function knots(code){
+  const n=code.length,H=B*2+n*BAND+3,g=[];
+  for(let y=0;y<H;y++){const row=[];for(let x=0;x<W;x++){
+    const e=Math.min(x,y,W-1-x,H-1-y);let c;
+    if(e===0)c=C.k;
+    else if(e===1||e===7)c=((x+y)%4<2)?C.i:C.r;
+    else if(e<7){const side=(x===e||x===W-1-e),L=side?H:W,u=side?y:x,mid=(L-1)/2,m=(((u-mid)%8)+8)%8,d=Math.min(m,8-m)+Math.abs(e-4);
+      c=d<1?C.r:d<3?C.g:d===3?C.i:C.n}
+    else{const fy=y-B,b=Math.floor(fy/BAND),r=fy%BAND,fx=x-B;
+      if(r<3||b>=n){const z=(fx+(r===1?1:r===2?2:0))%4;c=r===1?(fx%2?C.k:C.i):(z<2?C.k:C.g)}
+      else{const m=M[code[b]],v=m.tile[r-3][fx%19];c=m.pal[v==='.'?0:+v]}}
+    row.push(c)}g.push(row)}
+  return g}
+const rnd=(x,y)=>{const s=Math.sin(x*127.1+y*311.7)*43758.5453;return s-Math.floor(s)};
+function shade(hex,k){const n=parseInt(hex.slice(1),16),f=v=>Math.max(0,Math.min(255,Math.round(v*k)));return`rgb(${f(n>>16)},${f(n>>8&255)},${f(n&255)})`}
+function paint(g,s){ // готовый ковёр на отдельном холсте
+  const h=g.length,w=g[0].length,cv=document.createElement('canvas');cv.width=w*s;cv.height=h*s;const x=cv.getContext('2d');
+  for(let j=0;j<h;j++){const ab=1+(rnd(3,j>>1)-.5)*.12;for(let i=0;i<w;i++){
+    x.fillStyle=shade(g[j][i],ab*(1+(rnd(i,j)-.5)*.16));x.fillRect(i*s,j*s,s,s)}}
+  if(s>3){x.lineWidth=Math.max(.7,s*.13);x.strokeStyle='rgba(20,6,6,.3)';x.beginPath();
+    for(let j=0;j<h;j++)for(let i=0;i<w;i++){const X=i*s,Y=j*s;x.moveTo(X+.5,Y);x.lineTo(X+s/2,Y+s*.8);x.lineTo(X+s-.5,Y)}x.stroke();
+    x.strokeStyle='rgba(255,240,210,.12)';x.beginPath();for(let j=0;j<h;j++){x.moveTo(0,j*s+.5);x.lineTo(w*s,j*s+.5)}x.stroke()}
+  return cv}
+const calm=matchMedia('(prefers-reduced-motion:reduce)');
+function loom(cv,s){
+  let run=0,last=null;const fr=s*5;
+  function draw(done,total,focus){const{art,g}=last,x=cv.getContext('2d'),w=art.width,h=art.height;
+    x.clearRect(0,0,cv.width,cv.height);
+    x.fillStyle='#e9d7b0';for(let i=0;i<g[0].length;i+=1){const X=i*s+s*.3;x.fillRect(X,0,s*.35,fr);x.fillRect(X,h+fr,s*.35,fr);
+      if(done<total){x.globalAlpha=.5;x.fillRect(X,fr,s*.35,h);x.globalAlpha=1}}
+    const H=Math.round(h*done/total);if(H)x.drawImage(art,0,h-H,w,H,0,fr+h-H,w,H);
+    if(done<total){x.fillStyle='#f0b13c';x.fillRect(0,fr+h-H-s*.6,w,s*1.2)}
+    if(focus!=null){const y0=fr+(B+focus*BAND)*s,hh=(BAND+3)*s;x.fillStyle='rgba(40,6,12,.62)';x.fillRect(0,fr,w,y0-fr);x.fillRect(0,y0+hh,w,h+fr-y0-hh)}}
+  return{
+    set(code,from=0){run++;const id=run,g=knots(code||'r');last={g,art:paint(g,s)};cv.width=last.art.width;cv.height=last.art.height+fr*2;
+      const T=g.length;if(calm.matches||from>=T){draw(T,T);return}
+      let t0;const ms=Math.min(2600,(T-from)*22);const step=t=>{if(id!==run)return;t0??=t;const p=Math.min(1,(t-t0)/ms);draw(from+(T-from)*p,T);if(p<1)requestAnimationFrame(step)};
+      draw(from,T);requestAnimationFrame(step)},
+    focus(i){if(last){run++;draw(1,1,i)}}}}
+function swatch(cv,k,s=4,rep=1){const m=M[k],t=m.tile,g=t.map(r=>Array.from({length:19*rep},(_,x)=>{const v=r[x%19];return m.pal[v==='.'?0:+v]}));const a=paint(g,s);cv.width=a.width;cv.height=a.height;cv.getContext('2d').drawImage(a,0,0)}
+
+/* ---------- поездка ---------- */
+const rome=[
+{k:'r',when:'Пн, 12 апреля',t:'Прилёт и Трастевере',d:'Посадка в Фьюмичино в 15:05. Заселение, вечерняя прогулка по Трастевере и ужин в траттории.'},
+{k:'h',when:'Вт, 13 апреля',t:'Колизей и Форум',d:'Утром Колизей, затем Форум и Палатин по тому же билету. Вечером квартал Монти.',tip:'Билет 18 €, действует 24 часа. Колизей открывается в 8:30.'},
+{k:'f',when:'Ср, 14 апреля',t:'Рынок и кухня Тестаччо',d:'Рынок Тестаччо, обед с карбонарой, после обеда Авентин и Апельсиновый сад.',tip:'По средам утром в Ватикане обычно аудиенция папы, поэтому музеи запланированы на четверг.'},
+{k:'t',when:'Чт, 15 апреля',t:'Ватикан',d:'Музеи Ватикана и Сикстинская капелла к открытию, затем собор Святого Петра.',tip:'Билет онлайн 25 €, музеи открываются в 8:00.'},
+{k:'a',when:'Пт, 16 апреля',t:'Боргезе, Пантеон, Треви',d:'Галерея Боргезе утром, потом пешком через центр: Пантеон и фонтан Треви.',tip:'Боргезе 18 € только по брони, Пантеон 7 €, спуск к Треви 2 €.'},
+{k:'r',when:'Сб, 17 апреля',t:'Домой',d:'Вылет в 06:15, посадка в Ереване в 12:10.',tip:'Такси закажите с вечера: выезжать около 03:30.'}];
+const $=i=>document.getElementById(i);
+const big=loom($('rug'),9);let pressed=null;
+function list(items){const ol=$('days');ol.textContent='';items.forEach((d,i)=>{
+  const li=document.createElement('li'),b=document.createElement('button'),cv=document.createElement('canvas'),box=document.createElement('span');
+  b.type='button';b.className='day';b.setAttribute('aria-pressed','false');cv.setAttribute('aria-hidden','true');swatch(cv,d.k,5);
+  for(const[tag,cl,tx]of[['span','when',d.when],['b','',d.t],['span','what',d.d],['span','tip',d.tip]])if(tx){const e=document.createElement(tag);if(cl)e.className=cl;e.textContent=tx;box.append(e)}
+  b.append(cv,box);b.onclick=()=>{const on=pressed===i;pressed=on?null:i;for(const[j,q]of[...ol.querySelectorAll('.day')].entries())q.setAttribute('aria-pressed',String(j===pressed));big.focus(pressed)};
+  li.append(b);ol.append(li)})}
+const plural=n=>n===1?'день':n<5?'дня':'дней';
+const day0=d=>{const[y,m,q]=d.split('-').map(Number);return new Date(Date.UTC(y,m-1,q))};
+const ru=(d,o)=>d.toLocaleDateString('ru-RU',{timeZone:'UTC',...o});
+function trip(){ // поездка из ссылки бота: #t=<base64url(JSON)> или короткий код #kover-rome-rhf
+  const t=/^#t=([\w-]+)$/.exec(location.hash);
+  if(t)try{const j=JSON.parse(new TextDecoder().decode(Uint8Array.from(atob(t[1].replace(/-/g,'+').replace(/_/g,'/')),c=>c.charCodeAt(0))));
+    if(/^[rhfanstc]{1,8}$/.test(j.c))return{code:j.c,name:String(j.n||'Ваша поездка').slice(0,60),from:/^\d{4}-\d\d-\d\d$/.test(j.f)?j.f:'',titles:Array.isArray(j.d)?j.d.map(x=>String(x).slice(0,80)):[]}}catch{}
+  const m=/^#kover-([a-z]+)-([rhfanstc]{1,8})$/.exec(location.hash);
+  return m&&{code:m[2],name:m[1]==='trip'?'Ваша поездка':m[1][0].toUpperCase()+m[1].slice(1),from:'',titles:[]}}
+function route(){
+  const p=trip();pressed=null;
+  if(p){const ks=[...p.code],date=i=>new Date(day0(p.from).getTime()+i*864e5),o={day:'numeric',month:'long'};
+    $('title').textContent=`${p.name}, ${ks.length} ${plural(ks.length)}`;document.title=`Ковёр-самолёт: ${p.name}`;
+    $('lead').textContent=`Ковёр вашей поездки${p.from?`, ${ru(date(0),o)}\u00a0– ${ru(date(ks.length-1),o)}`:''}. Нажмите на день, чтобы найти его на ковре.`;
+    $('rug').setAttribute('aria-label',`Ковёр поездки: ${ks.map(k=>M[k].name).join(', ')}`);$('money').hidden=true;
+    list(ks.map((k,i)=>({k,when:p.from?ru(date(i),{weekday:'short',...o}):`День ${i+1}`,t:p.titles[i]||M[k].name,tip:p.titles[i]?`Узор: ${M[k].name.toLowerCase()}`:''})));big.set(p.code)}
+  else{document.title='Ковёр-самолёт';$('title').textContent='Рим на двоих, 12\u2060–\u206017\u00a0апреля';$('lead').textContent='Каждый день поездки — полоса узора. Нажмите на день, чтобы найти его на ковре.';$('money').hidden=false;list(rome);big.set(rome.map(d=>d.k).join(''))}}
+addEventListener('hashchange',route);
+
+/* ---------- бюджет ---------- */
+const LIMIT=1500,FLY=337,TIX=140*1.067;
+const hotels=[
+{n:'BB Hotels Smarthotel Saint Paul',a:'Остиенсе',s:'9,4 из 10, пока 34 отзыва',p:528.14+64.02,u:'https://www.booking.com/hotel/it/bb-hotels-smarthotel-saint-paul.html?aid=8132308&checkin=2027-04-12&checkout=2027-04-17&no_rooms=1&group_adults=2&selected_currency=USD&label=mcp_rid-eda30baa268e486c'},
+{n:'Borghetto Guest House',a:'Аппио-Латино',s:'9,1 из 10, 1380 отзывов',p:664.71+53.35,u:'https://www.booking.com/hotel/it/borghetto-apartment.html?aid=8132308&checkin=2027-04-12&checkout=2027-04-17&no_rooms=1&group_adults=2&selected_currency=USD&label=mcp_rid-eda30baa268e486c'},
+{n:'House 4 Mori',a:'Центр города',s:'8,9 из 10, 847 отзывов',p:693.52+53.35,u:'https://www.booking.com/hotel/it/house-4-mori.html?aid=8132308&checkin=2027-04-12&checkout=2027-04-17&no_rooms=1&group_adults=2&selected_currency=USD&label=mcp_rid-eda30baa268e486c'}];
+const usd=v=>`${Math.round(v)}\u00a0$`;
+hotels.forEach((h,i)=>{const d=document.createElement('div');d.className='hotel';
+  d.innerHTML=`<label><input type="radio" name="hotel" id="hotel${i}" value="${i}"${i?'':' checked'}><strong></strong><span></span><span class="num"></span><span class="small"></span></label><a target="_blank" rel="noopener">Открыть на Booking.com</a>`;
+  const[n,a,p,s]=d.querySelectorAll('strong,span');n.textContent=h.n;a.textContent=h.a;p.textContent=usd(h.p);s.textContent=`За 5 ночей с налогом. ${h.s}`;d.querySelector('a').href=h.u;$('stay').append(d)});
+let pick=0;
+function money(){const h=hotels[pick].p,l=LIMIT-FLY-h-TIX,v=[FLY,h,TIX,l];
+  [...$('bar').children].forEach((e,i)=>{e.style.flexGrow=v[i];e.textContent=usd(v[i])});
+  $('bar').setAttribute('aria-label',`Рейс ${usd(FLY)}, жильё ${usd(h)}, билеты ${usd(TIX)}, остаётся ${usd(l)}`);
+  $('sum').textContent=`Поездка стоит ${usd(LIMIT-l)}, бюджет 1500 $`;
+  $('left').textContent=`На еду, транспорт и такси до аэропорта остаётся ${usd(l)}: примерно ${usd(l/5)} в день на двоих.`}
+$('stay').addEventListener('change',e=>{pick=+e.target.value;money()});
+
+/* ---------- мастерская ---------- */
+const mine=loom($('mine'),6);let code='sfh';
+function shop(from){const n=code.length;mine.set(code||'r',from);$('mine').style.opacity=n?1:.25;
+  $('cap').textContent=$('dest').value.trim()||'Ваша поездка';$('ask').textContent=n<7?`Какой будет день ${n+1}?`:'Семь дней: ковёр готов.';
+  for(const b of $('dye').children)b.disabled=n>=7;$('undo').disabled=!n;$('mine').setAttribute('aria-label',`Ваш ковёр: ${[...code].map(k=>M[k].name).join(', ')||'пока пуст'}`)}
+for(const k of'rhfatnsc'){const b=document.createElement('button'),cv=document.createElement('canvas');b.type='button';swatch(cv,k,6);cv.setAttribute('aria-hidden','true');b.append(cv,M[k].name);b.onclick=()=>{if(code.length<7){code+=k;shop(0)}};$('dye').append(b)}
+$('undo').onclick=()=>{code=code.slice(0,-1);shop(1e9)};$('clear').onclick=()=>{code='';shop(1e9)};$('again').onclick=()=>shop(0);
+$('dest').addEventListener('input',()=>{$('cap').textContent=$('dest').value.trim()||'Ваша поездка'});
+function start(d){if(d&&typeof d.code==='string'&&/^[rhfanstc]{0,7}$/.test(d.code)){code=d.code;$('dest').value=String(d.dest||'').slice(0,28);pick=hotels[d.pick]?d.pick:0;$('hotel'+pick).checked=true}
+  route();money();shop(0)}
+window.claude?.hot?.snapshot(()=>({code,dest:$('dest').value,pick}));
+window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data??{});
+window.__rug={knots,paint,loom,M};
+}
+</script>
+</body>
+</html>
